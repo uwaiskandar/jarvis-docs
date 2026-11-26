@@ -10,6 +10,7 @@ class FakeEmbedder:
     """Deterministic stand-in so API tests never download the real model."""
 
     dim = 768
+    loaded = True
 
     def count_tokens(self, text):
         return len(text.split())
