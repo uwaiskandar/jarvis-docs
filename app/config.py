@@ -3,6 +3,9 @@ from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEV_JWT_SECRET = "dev-only-secret-change-me-in-dot-env-0000"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -28,7 +31,7 @@ class Settings(BaseSettings):
 
     summary_budget_chars: int = 12000
 
-    jwt_secret: str = "change-me"
+    jwt_secret: str = DEV_JWT_SECRET
     jwt_expire_minutes: int = 1440
 
     max_upload_mb: int = 50
