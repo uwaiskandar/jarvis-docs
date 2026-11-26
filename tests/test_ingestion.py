@@ -107,3 +107,42 @@ def test_search_never_returns_other_users_chunks(make_user, fake_embedder):
         assert [h.filename for h in search(db, a.id, q, 5)] == ["a.pdf"]
         assert search(db, b.id, q, 5) == []
         assert search(db, b.id, q, 5, document_ids=[doc.id]) == []
+
+
+class RecordingSession:
+    def __init__(self):
+        self.statements = []
+
+    def execute(self, stmt):
+        self.statements.append(str(stmt))
+        return SimpleNamespace(all=lambda: [])
+
+
+def test_search_uses_iterative_hnsw_scan_so_filters_keep_top_k():
+    from app.services.vector_store import search
+
+    db = RecordingSession()
+    search(db, 1, [0.0] * 768, 5, document_ids=[uuid.uuid4()])
+    assert any("hnsw.iterative_scan" in s for s in db.statements)
+
+
+@pytest.mark.db
+def test_selected_small_document_found_among_many_decoys(make_user):
+    from app.db import SessionLocal
+    from app.models import Chunk, Document
+    from app.services.vector_store import search
+
+    u = make_user()
+    near, far = [1.0] + [0.0] * 767, [0.0] * 767 + [1.0]
+    with SessionLocal() as db:
+        big = Document(user_id=u.id, filename="big.pdf", file_path="b", status="ready")
+        small = Document(user_id=u.id, filename="small.pdf", file_path="s", status="ready")
+        db.add_all([big, small])
+        db.flush()
+        db.add_all(Chunk(document_id=big.id, chunk_index=i, page_start=1, page_end=1, content=f"d{i}",
+                         token_count=1, embedding=near) for i in range(2000))
+        db.add(Chunk(document_id=small.id, chunk_index=0, page_start=1, page_end=1, content="answer",
+                     token_count=1, embedding=far))
+        db.commit()
+        hits = search(db, u.id, near, 1, document_ids=[small.id])
+        assert [h.content for h in hits] == ["answer"]

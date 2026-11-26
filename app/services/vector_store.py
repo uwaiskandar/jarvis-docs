@@ -28,8 +28,10 @@ def search(
     document_ids: list[uuid.UUID] | None = None,
     ef_search: int = 100,
 ) -> list[Hit]:
-    # Filters are applied after the HNSW scan; a larger candidate list keeps top_k full.
+    # HNSW applies WHERE filters after the index scan. Iterative scanning (pgvector >= 0.8) keeps
+    # scanning until top_k rows pass the user/document filters, in exact distance order.
     db.execute(text(f"SET LOCAL hnsw.ef_search = {int(ef_search)}"))
+    db.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
     distance = Chunk.embedding.cosine_distance(query_vec)
     stmt = (
         select(Chunk.id, Chunk.document_id, Document.filename, Chunk.page_start, Chunk.page_end,

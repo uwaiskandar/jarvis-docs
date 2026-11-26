@@ -4,6 +4,9 @@ from collections.abc import Callable, Iterator
 
 from app.services.vector_store import Hit
 
+NO_DOCUMENTS_MESSAGE = (
+    "You have no processed documents to search yet. Upload a PDF, or wait until it shows as ready."
+)
 NOT_FOUND_MESSAGE = "I couldn't find this in your documents."
 
 SYSTEM_PROMPT = (
@@ -40,10 +43,13 @@ def answer_stream(
     hits: list[Hit],
     llm_stream: Callable[[list[dict]], Iterator[str]],
     min_score: float = 0.0,
+    has_documents: bool = True,
 ) -> Iterator[dict]:
     hits = [h for h in hits if h.score >= min_score]
     yield {"type": "sources", "sources": [source_dict(h) for h in hits]}
-    if not hits:
+    if not has_documents:
+        yield {"type": "token", "content": NO_DOCUMENTS_MESSAGE}
+    elif not hits:
         yield {"type": "token", "content": NOT_FOUND_MESSAGE}
     else:
         for token in llm_stream(build_messages(question, hits)):

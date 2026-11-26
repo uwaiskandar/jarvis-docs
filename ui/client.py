@@ -54,8 +54,9 @@ def upload(token: str, filename: str, data: bytes) -> dict:
     return _check(requests.post(f"{API_URL}/documents", headers=_h(token), files=files, timeout=120)).json()
 
 
-def delete(token: str, doc_id: str) -> None:
+def delete(token: str, doc_id: str) -> bool:
     _check(requests.delete(f"{API_URL}/documents/{doc_id}", headers=_h(token), timeout=30))
+    return True
 
 
 def reingest(token: str, doc_id: str) -> dict:

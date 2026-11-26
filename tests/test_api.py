@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -81,7 +83,9 @@ def test_users_cannot_see_each_others_documents(client, make_user, fake_embedder
                          ("post", f"/documents/{doc_id}/summary"), ("post", f"/documents/{doc_id}/reingest")]:
         assert getattr(client, method)(path, headers=hb).status_code == 404, (method, path)
     r = client.post("/chat", headers=hb, json={"question": "secret plan?", "document_ids": [doc_id]})
-    assert '"sources": []' in r.text and "Secret plan" not in r.text
+    events = [json.loads(line) for line in r.text.splitlines() if line.strip()]
+    assert [e["type"] for e in events] == ["sources", "token", "done"]
+    assert events[0]["sources"] == [] and "Secret plan" not in r.text
 
     # A still sees it, and its retrieval works
     r = client.post("/chat", headers=ha, json={"question": "secret plan?", "top_k": 1})

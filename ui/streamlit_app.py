@@ -62,12 +62,12 @@ with st.sidebar:
     files = st.file_uploader("Upload PDFs", type=["pdf"], accept_multiple_files=True,
                              key=f"uploader-{st.session_state.uploader_key}")
     if files and st.button("Upload", type="primary"):
-        for f in files:
-            if api(client.upload, token, f.name, f.getvalue()):
-                st.toast(f"Uploaded {f.name}")
-        st.session_state.uploader_key += 1  # clears the uploader
-        st.session_state.busy = True
-        st.rerun()
+        results = [api(client.upload, token, f.name, f.getvalue()) for f in files]
+        if any(results):
+            st.session_state.busy = True
+        if all(results):  # on failure keep the files and the error on screen
+            st.session_state.uploader_key += 1  # clears the uploader
+            st.rerun()
 
     st.subheader("My documents")
 
@@ -90,16 +90,17 @@ with st.sidebar:
             if d["status"] == "ready":
                 if b1.button("Summarize", key=f"sum-{d['id']}"):
                     with st.spinner("Summarizing… long documents can take a few minutes"):
-                        api(client.summarize, token, d["id"])
-                    st.rerun()
+                        ok = api(client.summarize, token, d["id"])
+                    if ok:
+                        st.rerun()
             elif d["status"] == "failed":
                 if b1.button("Retry", key=f"re-{d['id']}"):
-                    api(client.reingest, token, d["id"])
-                    st.session_state.busy = True
-                    st.rerun(scope="app")
+                    if api(client.reingest, token, d["id"]):
+                        st.session_state.busy = True
+                        st.rerun(scope="app")
             if b2.button("Delete", key=f"del-{d['id']}"):
-                api(client.delete, token, d["id"])
-                st.rerun(scope="app")
+                if api(client.delete, token, d["id"]):
+                    st.rerun(scope="app")
             if d["summary"]:
                 with st.expander("Summary"):
                     st.markdown(d["summary"])

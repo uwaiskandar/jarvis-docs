@@ -43,3 +43,14 @@ def test_stream_order_sources_tokens_done():
     assert src["filename"] == "contract.pdf" and src["page_start"] == 3 and src["score"] == 0.9
     assert [e["content"] for e in events[1:-1]] == ["The ", "term [1]."]
     assert events[-1] == {"type": "done"}
+
+
+def test_no_ready_documents_gives_distinct_message():
+    from app.services.rag import NO_DOCUMENTS_MESSAGE
+
+    def llm(messages):
+        raise AssertionError("LLM must not be called")
+
+    events = list(answer_stream("q", [], llm, has_documents=False))
+    assert events[1] == {"type": "token", "content": NO_DOCUMENTS_MESSAGE}
+    assert NO_DOCUMENTS_MESSAGE != NOT_FOUND_MESSAGE
