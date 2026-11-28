@@ -1,0 +1,20 @@
+# CPU build of PyTorch (the embedder runs on CPU; the GPU is left to Ollama)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic-settings
+sqlalchemy>=2.0
+psycopg[binary]
+pgvector
+alembic
+pymupdf
+sentence-transformers
+ollama
+bcrypt
+pyjwt
+streamlit
+requests
+pytest
+httpx

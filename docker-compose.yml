@@ -1,0 +1,18 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.0-pg16  # >= 0.8 needed for hnsw.iterative_scan
+    environment:
+      POSTGRES_USER: jarvis
+      POSTGRES_PASSWORD: jarvis
+      POSTGRES_DB: jarvis
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jarvis"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:
