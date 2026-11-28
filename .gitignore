@@ -6,3 +6,4 @@ storage/uploads/*
 !storage/uploads/.gitkeep
 .pytest_cache/
 .superpowers/
+docs/superpowers/
